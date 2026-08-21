@@ -39,11 +39,30 @@ export async function optimizeImages (options = {}) {
   } = options
 
   const prefix = String(urlPrefix).replace(/\/$/, '')
-  const entries = await readdir(dir)
+
+  const writeBlurMap = async (map) => {
+    if (!out || format === 'none') return
+    await mkdir(dirname(out), { recursive: true })
+    await writeFile(out, serializeBlurMap(map, format, exportName), 'utf8')
+    log(`Wrote ${out}`)
+  }
+
+  let entries
+  try {
+    entries = await readdir(dir)
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      log(`Source directory ${dir} does not exist, nothing to do.`)
+      await writeBlurMap({})
+      return { blur: {}, results: [] }
+    }
+    throw err
+  }
   const sources = entries.filter((f) => /\.(png|jpe?g)$/i.test(f)).sort()
 
   if (sources.length === 0) {
-    log(`No PNG/JPEG files found in ${dir} — nothing to do.`)
+    log(`No PNG/JPEG files found in ${dir}, nothing to do.`)
+    await writeBlurMap({})
     return { blur: {}, results: [] }
   }
 
@@ -67,11 +86,7 @@ export async function optimizeImages (options = {}) {
     log(`✓ ${file} -> ${name}.webp  (${Math.round(origBytes / 1024)}KB -> ${Math.round(webpBytes / 1024)}KB, -${saved}%)`)
   }
 
-  if (out && format !== 'none') {
-    await mkdir(dirname(out), { recursive: true })
-    await writeFile(out, serializeBlurMap(blur, format, exportName), 'utf8')
-    log(`✓ Wrote ${out}`)
-  }
+  await writeBlurMap(blur)
 
   return { blur, results }
 }

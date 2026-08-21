@@ -1,7 +1,7 @@
 {
   "name": "@zachtrice/optimize-images",
-  "version": "0.1.0",
   "description": "Build-time image optimizer: convert PNG/JPEG to WebP and generate tiny base64 blur placeholders (great with next/image placeholder=\"blur\"). CLI + API.",
+  "version": "0.1.1",
   "keywords": [
     "image",
     "optimize",
